@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Night Signal Room — a one-room escape</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23121a26'/%3E%3Ccircle cx='16' cy='11' r='4' fill='%23e5484d'/%3E%3Ccircle cx='16' cy='22' r='4' fill='%2338c172'/%3E%3C/svg%3E">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #070b12; font-family: Georgia, 'Times New Roman', serif; overflow: hidden; }
+  #stage { position: relative; width: 1280px; height: 720px; margin: 0 auto; }
+  #room { position: absolute; inset: 0; }
+  #room svg { display: block; width: 1280px; height: 720px; }
+  .hotspot { cursor: pointer; }
+  .hotspot:hover .glow { opacity: .55; }
+  .glow { opacity: 0; transition: opacity .15s; pointer-events: none; }
+  #hud { position: absolute; inset: 0; pointer-events: none; color: #f3e9d2; }
+  #titlebar { position: absolute; top: 0; left: 0; right: 0; height: 54px; display: flex;
+    align-items: center; gap: 18px; padding: 0 20px;
+    background: linear-gradient(180deg, rgba(5,8,14,.92), rgba(5,8,14,.55) 80%, transparent); }
+  #titlebar h1 { font-size: 24px; letter-spacing: 3px; font-variant: small-caps; color: #ffd98a; white-space: nowrap; }
+  #objective { font-size: 16px; font-style: italic; color: #e8dcc0; flex: 1; }
+  #stats { font-family: 'Courier New', monospace; font-size: 15px; color: #b9c7dd; white-space: nowrap; }
+  #hintbtn { pointer-events: auto; cursor: pointer; background: #1c2a3f; color: #ffd98a;
+    border: 1px solid #8a6d3b; border-radius: 6px; padding: 6px 14px; font-family: inherit; font-size: 15px; }
+  #hintbtn:disabled { opacity: .45; cursor: default; }
+  #locks { position: absolute; top: 62px; right: 16px; background: rgba(8,12,20,.82);
+    border: 1px solid #8a6d3b; border-radius: 10px; padding: 10px 14px; font-size: 15px; line-height: 1.55; }
+  #locks b { color: #ffd98a; letter-spacing: 1px; }
+  #locks .open { color: #7ee2a0; }
+  #locks .shut { color: #e8a0a0; }
+  #log { position: absolute; left: 16px; bottom: 82px; max-width: 452px; background: rgba(8,12,20,.85);
+    border-left: 4px solid #ffd98a; border-radius: 6px; padding: 8px 12px; font-size: 15px; line-height: 1.4; }
+  #inventory { position: absolute; left: 0; right: 0; bottom: 0; height: 74px; display: flex;
+    align-items: center; gap: 12px; padding: 8px 20px;
+    background: linear-gradient(0deg, rgba(5,8,14,.95), rgba(5,8,14,.7)); border-top: 1px solid #8a6d3b; }
+  #inventory .label { letter-spacing: 2px; font-size: 14px; color: #ffd98a; }
+  .slot { width: 118px; height: 54px; border: 1px dashed #5b6b82; border-radius: 8px;
+    display: flex; align-items: center; gap: 8px; padding: 4px 10px; font-size: 14px; color: #dfe7f2;
+    background: rgba(20,30,46,.75); }
+  .slot .ico { font-size: 26px; }
+  .slot.empty { color: #5b6b82; justify-content: center; font-style: italic; }
+  #panel { position: absolute; left: 50%; top: 47%; transform: translate(-50%,-50%);
+    width: 430px; background: linear-gradient(160deg, #22314a, #141e30); color: #f3e9d2;
+    border: 2px solid #c9a227; border-radius: 14px; padding: 22px 26px 26px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.75); pointer-events: auto; text-align: center; }
+  #panel[hidden] { display: none; }
+  #panel h2 { font-variant: small-caps; letter-spacing: 2px; color: #ffd98a; font-size: 23px; margin-bottom: 6px; }
+  #panel p { font-size: 16px; line-height: 1.45; margin-bottom: 14px; }
+  #panel .close { position: absolute; top: 8px; right: 12px; background: none; border: none;
+    color: #ffd98a; font-size: 22px; cursor: pointer; }
+  .pad { display: grid; grid-template-columns: repeat(3, 74px); gap: 10px; justify-content: center; }
+  .pad button, .dialrow button, .bigbtn { cursor: pointer; font-family: 'Courier New', monospace;
+    background: #0d1522; color: #ffd98a; border: 1px solid #8a6d3b; border-radius: 9px;
+    font-size: 24px; padding: 12px 0; }
+  .pad button:hover, .dialrow button:hover, .bigbtn:hover { background: #24365a; }
+  #codedots { font-family: 'Courier New', monospace; font-size: 34px; letter-spacing: 14px;
+    color: #7ee2a0; min-height: 44px; }
+  .dialrow { display: flex; gap: 12px; justify-content: center; margin: 8px 0 16px; }
+  .dialrow button { width: 82px; padding: 10px 0 6px; font-size: 34px; }
+  .dialrow small { display: block; font-size: 11px; letter-spacing: 1px; color: #b9c7dd; }
+  .bigbtn { padding: 10px 30px; font-size: 19px; font-family: Georgia, serif; }
+  .shake { animation: shake .4s; }
+  @keyframes shake { 25% { transform: translate(calc(-50% - 9px),-50%); }
+    75% { transform: translate(calc(-50% + 9px),-50%); } }
+  #win { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 14px; background: radial-gradient(ellipse at 50% 42%,
+    rgba(255,214,130,.20), rgba(4,7,12,.88) 68%); color: #f3e9d2; text-align: center; pointer-events: auto; }
+  #win[hidden] { display: none; }
+  #win h2 { font-size: 54px; letter-spacing: 6px; font-variant: small-caps; color: #ffd98a; }
+  #win p { font-size: 20px; max-width: 640px; line-height: 1.5; }
+  #win .grade { font-size: 30px; color: #7ee2a0; font-family: 'Courier New', monospace; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="room"></div>
+  <div id="hud">
+    <div id="titlebar">
+      <h1>The Night Signal Room</h1>
+      <div id="objective"></div>
+      <div id="stats"></div>
+      <button id="hintbtn" type="button">Hint</button>
+    </div>
+    <div id="locks"></div>
+    <div id="log"></div>
+    <div id="inventory"></div>
+    <div id="panel" hidden></div>
+    <div id="win" hidden></div>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
